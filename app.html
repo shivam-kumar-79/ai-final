@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Fitness Agent</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+        }
+        
+        /* Enhanced Glassmorphism with Dark Theme */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Upload Box Enhancements */
+        .upload-box {
+            border: 2px dashed rgba(59, 130, 246, 0.4);
+            transition: all 0.3s ease;
+        }
+        .upload-box:hover {
+            border-color: rgba(59, 130, 246, 0.8);
+            background: rgba(59, 130, 246, 0.05);
+            transform: translateY(-2px);
+        }
+        
+        /* Loader Animation */
+        .loader {
+            border: 4px solid rgba(59, 130, 246, 0.2);
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Chart Animations */
+        .chart-bar {
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        /* Exercise Items */
+        .exercise-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+            padding: 1.25rem;
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 16px;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            transition: all 0.3s ease;
+        }
+        .exercise-item:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(59, 130, 246, 0.4);
+            transform: translateX(4px);
+        }
+        .exercise-item .icon-container {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1.5rem;
+            flex-shrink: 0;
+        }
+        
+        /* Accordion for Diet Plan */
+        .day-header {
+            cursor: pointer;
+            padding: 1rem 1.25rem;
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+        .day-header:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(59, 130, 246, 0.4);
+            transform: translateX(4px);
+        }
+        .day-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), padding 0.4s ease;
+            padding: 0 1.25rem;
+        }
+        .day-header.active + .day-content {
+            max-height: 800px;
+            padding: 1rem 1.25rem;
+        }
+        .day-header .arrow {
+            transition: transform 0.3s ease;
+            display: inline-block;
+        }
+        .day-header.active .arrow {
+            transform: rotate(90deg);
+        }
+        
+        /* BMI Gauge */
+        .bmi-gauge-bg {
+            background: linear-gradient(to right, 
+                #3b82f6 0%, 
+                #10b981 25%, 
+                #fbbf24 50%, 
+                #f97316 75%, 
+                #ef4444 100%);
+        }
+        .bmi-indicator {
+            transition: left 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        /* Fade-in Animation */
+        .fade-in {
+            animation: fadeInAnimation 0.6s ease-out;
+        }
+        @keyframes fadeInAnimation {
+            0% { 
+                opacity: 0; 
+                transform: translateY(20px); 
+            }
+            100% { 
+                opacity: 1; 
+                transform: translateY(0); 
+            }
+        }
+        
+        /* Input Focus Effects */
+        input:focus, select:focus {
+            transform: translateY(-2px);
+        }
+        
+        /* Enhanced Select Dropdown Styling */
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%233b82f6' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+            padding-right: 2.5rem;
+        }
+        
+        select option {
+            background-color: #1e293b;
+            color: #ffffff;
+            padding: 10px;
+            font-weight: 500;
+        }
+        
+        select option:checked {
+            background-color: #3b82f6;
+            color: #ffffff;
+        }
+        
+        select option:hover {
+            background-color: #334155;
+        }
+        
+        /* Button Enhancements */
+        .btn-primary {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        }
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+        }
+        
+        /* Metric Cards */
+        .metric-card {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 12px;
+            padding: 1rem;
+            transition: all 0.3s ease;
+        }
+        .metric-card:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(59, 130, 246, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        /* Pulse Animation for Loading */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(59, 130, 246, 0.5);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(59, 130, 246, 0.8);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="container mx-auto max-w-6xl w-full">
+        <header class="text-center mb-10">
+            <h1 class="text-5xl md:text-6xl font-extrabold tracking-tight text-white mb-3">
+                💪 AI Fitness Agent
+            </h1>
+            <p class="text-gray-300 text-lg">Your personalized AI-powered fitness and nutrition coach.</p>
+        </header>
+
+        <main id="mainContent" class="w-full">
+            <!-- User Input & Image Upload Section -->
+            <div id="uploadSection" class="glass-card rounded-3xl p-8 md:p-10 shadow-2xl">
+                <!-- Step 1: User Details -->
+                <h2 class="text-2xl font-bold mb-6 text-center text-white border-b border-blue-500/30 pb-4">
+                    📋 Step 1: Tell Us About Yourself
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
+                    <div>
+                        <label for="height" class="block text-sm font-semibold text-gray-300 mb-2">Height (cm)</label>
+                        <input type="number" id="height" 
+                            class="w-full bg-slate-800/50 border border-blue-500/30 rounded-xl p-3 text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" 
+                            placeholder="e.g., 180">
+                    </div>
+                    <div>
+                        <label for="weight" class="block text-sm font-semibold text-gray-300 mb-2">Weight (kg)</label>
+                        <input type="number" id="weight" 
+                            class="w-full bg-slate-800/50 border border-blue-500/30 rounded-xl p-3 text-white placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" 
+                            placeholder="e.g., 75">
+                    </div>
+                    <div>
+                        <label for="goal" class="block text-sm font-semibold text-gray-300 mb-2">Primary Goal</label>
+                        <select id="goal" 
+                            class="w-full bg-slate-800 border border-blue-500/30 rounded-xl p-3 text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                            <option value="Lose Weight">Lose Weight</option>
+                            <option value="Build Muscle">Build Muscle</option>
+                            <option value="Maintain Fitness">Maintain Fitness</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Step 2: Image Upload -->
+                <h2 class="text-2xl font-bold mb-6 text-center text-white border-b border-blue-500/30 pb-4">
+                    📸 Step 2: Upload Your Photos
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Front View Upload -->
+                    <div class="upload-container text-center">
+                        <label for="frontImage" class="cursor-pointer">
+                            <div class="upload-box rounded-2xl p-8 flex flex-col items-center justify-center h-72 bg-slate-800/30">
+                                <img id="frontImagePreview" src="" alt="Front View" class="hidden h-full w-full object-contain rounded-xl"/>
+                                <div id="frontImagePlaceholder" class="flex flex-col items-center justify-center">
+                                    <svg class="mx-auto h-16 w-16 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                    <p class="mt-3 text-gray-300 font-medium">Click to upload <span class="font-bold text-blue-400">Front View</span></p>
+                                    <p class="text-sm text-gray-500 mt-1">PNG, JPG up to 10MB</p>
+                                </div>
+                            </div>
+                        </label>
+                        <input type="file" id="frontImage" class="hidden" accept="image/*">
+                    </div>
+
+                    <!-- Side View Upload -->
+                    <div class="upload-container text-center">
+                        <label for="sideImage" class="cursor-pointer">
+                            <div class="upload-box rounded-2xl p-8 flex flex-col items-center justify-center h-72 bg-slate-800/30">
+                                <img id="sideImagePreview" src="" alt="Side View" class="hidden h-full w-full object-contain rounded-xl"/>
+                                <div id="sideImagePlaceholder" class="flex flex-col items-center justify-center">
+                                    <svg class="mx-auto h-16 w-16 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                    <p class="mt-3 text-gray-300 font-medium">Click to upload <span class="font-bold text-blue-400">Side View</span></p>
+                                    <p class="text-sm text-gray-500 mt-1">PNG, JPG up to 10MB</p>
+                                </div>
+                            </div>
+                        </label>
+                        <input type="file" id="sideImage" class="hidden" accept="image/*">
+                    </div>
+                </div>
+
+                <div class="mt-10 text-center">
+                    <button id="analyzeBtn" 
+                        class="btn-primary text-white font-bold py-4 px-10 rounded-xl hover:shadow-xl hover:shadow-blue-500/50 disabled:bg-slate-700 disabled:cursor-not-allowed disabled:text-gray-500 transition-all shadow-lg transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-500/50">
+                        ✨ Analyze My Fitness
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading and Results Section -->
+            <div id="resultsSection" class="hidden mt-8">
+                <!-- Loading State -->
+                <div id="loadingState" class="flex flex-col items-center justify-center glass-card rounded-3xl p-12 shadow-2xl">
+                    <div class="loader"></div>
+                    <p class="mt-6 text-xl font-semibold text-white pulse">Analyzing your physique...</p>
+                    <p class="mt-2 text-gray-400">This may take a few moments</p>
+                </div>
+
+                <!-- Results State -->
+                <div id="resultsContent" class="hidden">
+                    <h2 class="text-4xl font-extrabold text-center text-white mb-10">
+                        🎯 Your Fitness Analysis
+                    </h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Left Column (Metrics, Dimensions) -->
+                        <div class="lg:col-span-1 space-y-6">
+                            <div class="glass-card rounded-3xl p-6 shadow-xl">
+                                <h3 class="text-xl font-bold mb-5 text-white flex items-center">
+                                    <span class="text-2xl mr-2">📊</span> Key Metrics
+                                </h3>
+                                <div id="keyMetrics" class="space-y-6"></div>
+                            </div>
+                            <div class="glass-card rounded-3xl p-6 shadow-xl">
+                                <h3 class="text-xl font-bold mb-5 text-white flex items-center">
+                                    <span class="text-2xl mr-2">📏</span> Body Dimensions
+                                </h3>
+                                <div id="bodyDimensionsChart" class="space-y-4"></div>
+                            </div>
+                        </div>
+
+                        <!-- Right Column (Posture, Diet, Fitness) -->
+                        <div class="lg:col-span-2 space-y-6">
+                            <div class="glass-card rounded-3xl p-6 shadow-xl">
+                                <h3 class="text-xl font-bold mb-5 text-white flex items-center">
+                                    <span class="text-2xl mr-2">🧘</span> Posture Analysis
+                                </h3>
+                                <div id="postureAnalysis" class="text-gray-300 leading-relaxed"></div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="glass-card rounded-3xl p-6 shadow-xl">
+                                    <h3 class="text-xl font-bold mb-5 text-white flex items-center">
+                                        <span class="text-2xl mr-2">🥗</span> 7-Day Diet Plan
+                                    </h3>
+                                    <div id="dietPlan" class="text-gray-300 space-y-3"></div>
+                                </div>
+                                <div class="glass-card rounded-3xl p-6 shadow-xl">
+                                    <h3 class="text-xl font-bold mb-5 text-white flex items-center">
+                                        <span class="text-2xl mr-2">🏋️</span> Fitness Tips
+                                    </h3>
+                                    <div id="fitnessRecommendations" class="text-gray-300"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-center text-xs text-gray-500 mt-8 italic">
+                        ⚠️ Disclaimer: This AI analysis is an estimation and not a substitute for professional medical or fitness advice.
+                    </p>
+                    <div class="text-center mt-8">
+                        <button id="resetBtn" 
+                            class="bg-slate-700 text-white font-semibold py-3 px-8 rounded-xl hover:bg-slate-600 transition-all border border-blue-500/30 transform hover:scale-105">
+                            🔄 Analyze Again
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Error Message Box -->
+            <div id="errorBox" class="hidden mt-6 bg-red-900/30 border-2 border-red-500 text-white px-6 py-4 rounded-2xl relative backdrop-blur-sm" role="alert">
+                <strong class="font-bold">❌ Error:</strong>
+                <span id="errorMessage" class="block sm:inline ml-2">Something went wrong.</span>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        // --- Element References ---
+        const frontImageInput = document.getElementById('frontImage');
+        const sideImageInput = document.getElementById('sideImage');
+        const frontImagePreview = document.getElementById('frontImagePreview');
+        const sideImagePreview = document.getElementById('sideImagePreview');
+        const frontImagePlaceholder = document.getElementById('frontImagePlaceholder');
+        const sideImagePlaceholder = document.getElementById('sideImagePlaceholder');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const uploadSection = document.getElementById('uploadSection');
+        const resultsSection = document.getElementById('resultsSection');
+        const loadingState = document.getElementById('loadingState');
+        const resultsContent = document.getElementById('resultsContent');
+        const resetBtn = document.getElementById('resetBtn');
+        const keyMetrics = document.getElementById('keyMetrics');
+        const bodyDimensionsChart = document.getElementById('bodyDimensionsChart');
+        const postureAnalysis = document.getElementById('postureAnalysis');
+        const dietPlan = document.getElementById('dietPlan');
+        const fitnessRecommendations = document.getElementById('fitnessRecommendations');
+        const errorBox = document.getElementById('errorBox');
+        const errorMessage = document.getElementById('errorMessage');
+        const heightInput = document.getElementById('height');
+        const weightInput = document.getElementById('weight');
+        const goalSelect = document.getElementById('goal');
+
+        let frontImageBase64 = null;
+        let sideImageBase64 = null;
+
+        // --- Event Listeners ---
+        frontImageInput.addEventListener('change', (e) => handleImageUpload(e, 'front'));
+        sideImageInput.addEventListener('change', (e) => handleImageUpload(e, 'side'));
+        analyzeBtn.addEventListener('click', analyzeFitness);
+        resetBtn.addEventListener('click', resetUI);
+        [heightInput, weightInput, frontImageInput, sideImageInput].forEach(el => {
+            el.addEventListener('input', updateAnalyzeButtonState);
+            el.addEventListener('change', updateAnalyzeButtonState);
+        });
+
+        // --- Image Handling ---
+        function handleImageUpload(event, type) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                const base64String = reader.result;
+                if (type === 'front') {
+                    frontImageBase64 = base64String;
+                    frontImagePreview.src = base64String;
+                    frontImagePreview.classList.remove('hidden');
+                    frontImagePlaceholder.classList.add('hidden');
+                } else {
+                    sideImageBase64 = base64String;
+                    sideImagePreview.src = base64String;
+                    sideImagePreview.classList.remove('hidden');
+                    sideImagePlaceholder.classList.add('hidden');
+                }
+                updateAnalyzeButtonState();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateAnalyzeButtonState() {
+            analyzeBtn.disabled = !(frontImageBase64 && sideImageBase64 && heightInput.value && weightInput.value);
+        }
+
+        // --- UI State Management ---
+        function showLoading() {
+            uploadSection.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+            loadingState.classList.remove('hidden');
+            resultsContent.classList.add('hidden');
+            errorBox.classList.add('hidden');
+        }
+
+        function showResults() {
+            loadingState.classList.add('hidden');
+            resultsContent.classList.remove('hidden');
+            resultsContent.classList.add('fade-in');
+        }
+
+        function resetUI() {
+            frontImageBase64 = null;
+            sideImageBase64 = null;
+            frontImageInput.value = '';
+            sideImageInput.value = '';
+            heightInput.value = '';
+            weightInput.value = '';
+            goalSelect.value = 'Lose Weight';
+
+            frontImagePreview.src = '';
+            sideImagePreview.src = '';
+            frontImagePreview.classList.add('hidden');
+            sideImagePreview.classList.add('hidden');
+            frontImagePlaceholder.classList.remove('hidden');
+            sideImagePlaceholder.classList.remove('hidden');
+            
+            uploadSection.classList.remove('hidden');
+            resultsSection.classList.add('hidden');
+            errorBox.classList.add('hidden');
+            updateAnalyzeButtonState();
+        }
+        
+        function showError(message) {
+            loadingState.classList.add('hidden');
+            resultsContent.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+            errorBox.classList.remove('hidden');
+            errorMessage.textContent = message || 'An unknown error occurred.';
+        }
+
+        // --- Markdown Cleaning Function ---
+        function cleanMarkdown(text) {
+            // Remove ** for bold
+            text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            // Remove * for italic
+            text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
+            // Remove ### headers
+            text = text.replace(/###\s+(.*?)(\n|$)/g, '<h4 class="font-bold text-lg mb-2 text-white">$1</h4>');
+            // Remove ## headers
+            text = text.replace(/##\s+(.*?)(\n|$)/g, '<h3 class="font-bold text-xl mb-3 text-white">$1</h3>');
+            // Remove - bullet points and replace with proper HTML
+            text = text.replace(/^- (.*?)$/gm, '<li>$1</li>');
+            // Wrap consecutive <li> items in <ul>
+            text = text.replace(/(<li>.*?<\/li>\s*)+/g, '<ul class="list-disc list-inside space-y-1 text-gray-300">$&</ul>');
+            // Handle line breaks
+            text = text.replace(/\n\n/g, '<br><br>');
+            text = text.replace(/\n/g, '<br>');
+            
+            return text;
+        }
+
+        // --- Gemini API Call ---
+        async function analyzeFitness() {
+            if (!frontImageBase64 || !sideImageBase64 || !heightInput.value || !weightInput.value) {
+                showError("Please fill in all fields and upload both images.");
+                return;
+            }
+            showLoading();
+
+            const apiKey = "AIzaSyBzTaSWfrDLvgG-uWoD0EMI8wlmrdSCHrc";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${apiKey}`;
+
+            const userDetails = `User Data: - Height: ${heightInput.value} cm - Weight: ${weightInput.value} kg - Primary Goal: ${goalSelect.value}`;
+            
+            const systemPrompt = `
+                You are a world-class AI fitness and nutrition coach. Analyze the user's provided data and images to provide a helpful, encouraging, and safe fitness assessment.
+                
+                **User Details:** ${userDetails}
+
+                **IMPORTANT:** Provide clean, formatted text WITHOUT using markdown symbols like **, *, ###, or -. Use plain text with clear section breaks.
+
+                **Analysis Steps & Response Format:**
+                Structure your response using these headings precisely. Do not add any text outside this structure.
+
+                ### KEY METRICS
+                BMI: Calculate BMI. Provide the value and category (e.g., 22.5 (Healthy Weight)).
+                Body Fat % (Est.): Provide an estimated body fat percentage range (e.g., 18-22%).
+
+                ### BODY DIMENSIONS
+                Provide approximate measurements in cm:
+                Chest: (value) cm
+                Waist: (value) cm
+                Hips: (value) cm
+
+                ### POSTURE ANALYSIS
+                Briefly comment on the user's posture from the side view in 2-3 sentences.
+
+                ### DIET PLAN
+                Suggest a 7-day diet plan for the user's goal. Structure it with headings for each day (Day 1:, Day 2:, etc.), and suggestions for Breakfast, Lunch, and Dinner.
+
+                ### FITNESS RECOMMENDATIONS
+                Give 3-5 actionable fitness recommendations for the user's goal. For each, provide the exercise name followed by a brief description.
+                Format: Exercise Name: Description
+            `;
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: systemPrompt },
+                        { inlineData: { mimeType: "image/jpeg", data: frontImageBase64.split(',')[1] } },
+                        { inlineData: { mimeType: "image/jpeg", data: sideImageBase64.split(',')[1] } }
+                    ]
+                }],
+                generationConfig: {
+                    temperature: 0.7,
+                    topK: 40,
+                    topP: 0.95,
+                    maxOutputTokens: 2048,
+                }
+            };
+            
+            try {
+                let response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`API request failed with status ${response.status}`);
+                }
+                
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (text) {
+                    parseAndDisplayResults(text);
+                    showResults();
+                } else {
+                    throw new Error("Received an empty response from the AI.");
+                }
+
+            } catch(error) {
+                console.error("API Call Failed:", error);
+                showError(error.message);
+            }
+        }
+        
+        // --- Results Parsing and Display ---
+        function parseAndDisplayResults(text) {
+            const sections = {
+                'KEY METRICS': '',
+                'BODY DIMENSIONS': '',
+                'POSTURE ANALYSIS': '',
+                'DIET PLAN': '',
+                'FITNESS RECOMMENDATIONS': ''
+            };
+            const lines = text.split('\n');
+            let currentSection = null;
+
+            for (const line of lines) {
+                const trimmedLine = line.trim();
+                if (trimmedLine.startsWith('### ')) {
+                    currentSection = trimmedLine.substring(4).trim();
+                } else if (currentSection && sections.hasOwnProperty(currentSection)) {
+                    sections[currentSection] += line + '\n';
+                }
+            }
+            
+            renderKeyMetrics(sections['KEY METRICS']);
+            renderPostureAnalysis(sections['POSTURE ANALYSIS']);
+            renderStructuredDietPlan(sections['DIET PLAN']);
+            renderFitnessRecommendations(sections['FITNESS RECOMMENDATIONS']);
+            renderBodyDimensionsChart(sections['BODY DIMENSIONS']);
+        }
+
+        function renderKeyMetrics(metricsText) {
+            const bmiMatch = metricsText.match(/BMI:.*?(\d+(\.\d+)?)\s*\(?(.*?)\)?/i);
+            const fatMatch = metricsText.match(/Body Fat.*?:?\s*(\d+-?\d*%?)/i);
+
+            let bmiValue = bmiMatch ? parseFloat(bmiMatch[1]) : 0;
+            let bmiCategory = bmiMatch ? bmiMatch[3].replace(/[()]/g, '') : "N/A";
+            let fatValue = fatMatch ? fatMatch[1] : "N/A";
+
+            // BMI Gauge calculation
+            let percentage = 0;
+            if (bmiValue < 16) percentage = 5;
+            else if (bmiValue < 18.5) percentage = (bmiValue - 16) / (18.5 - 16) * 15 + 10;
+            else if (bmiValue < 25) percentage = (bmiValue - 18.5) / (25 - 18.5) * 30 + 25;
+            else if (bmiValue < 30) percentage = (bmiValue - 25) / (30 - 25) * 20 + 55;
+            else if (bmiValue < 35) percentage = (bmiValue - 30) / (35 - 30) * 15 + 75;
+            else percentage = 95;
+            percentage = Math.max(0, Math.min(100, percentage));
+
+            keyMetrics.innerHTML = `
+                <div class="metric-card">
+                    <div class="flex justify-between font-semibold mb-3 text-white">
+                        <span>BMI Score</span>
+                        <span class="text-xl text-blue-400">${bmiValue.toFixed(1)}</span>
+                    </div>
+                    <div class="text-sm text-gray-400 mb-3">${bmiCategory}</div>
+                    <div class="relative w-full h-4 bg-slate-700 rounded-full bmi-gauge-bg overflow-hidden">
+                        <div class="absolute top-1/2 -translate-y-1/2 w-5 h-5 bg-white rounded-full shadow-lg bmi-indicator border-2 border-slate-900" style="left: calc(${percentage}% - 10px);"></div>
+                    </div>
+                    <div class="flex justify-between text-xs mt-2 text-gray-500">
+                        <span>Under</span><span>Healthy</span><span>Over</span><span>Obese</span>
+                    </div>
+                </div>
+                <div class="metric-card mt-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center mr-3">
+                                <span class="text-xl">💧</span>
+                            </div>
+                            <span class="font-semibold text-white">Body Fat</span>
+                        </div>
+                        <span class="text-xl font-bold text-blue-400">${fatValue}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPostureAnalysis(postureText) {
+            const cleanText = cleanMarkdown(postureText.trim());
+            postureAnalysis.innerHTML = `
+                <div class="flex items-start">
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center mr-4 flex-shrink-0">
+                        <span class="text-2xl">🧍</span>
+                    </div>
+                    <div class="flex-1">
+                        <p class="leading-relaxed text-gray-300">${cleanText}</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderStructuredDietPlan(dietText) {
+            dietPlan.innerHTML = '';
+            const days = dietText.split(/Day\s+\d+:/i).slice(1);
+            
+            days.forEach((dayContent, index) => {
+                const dayNumber = index + 1;
+                const cleanedContent = cleanMarkdown(dayContent.trim());
+                
+                const dayWrapper = document.createElement('div');
+                dayWrapper.className = 'mb-3';
+                dayWrapper.innerHTML = `
+                    <div class="day-header flex justify-between items-center">
+                        <span class="font-bold text-white">Day ${dayNumber}</span>
+                        <span class="arrow text-blue-400 text-xl">›</span>
+                    </div>
+                    <div class="day-content text-sm text-gray-300 leading-relaxed">${cleanedContent}</div>
+                `;
+                dietPlan.appendChild(dayWrapper);
+            });
+
+            dietPlan.addEventListener('click', function(e) {
+                const header = e.target.closest('.day-header');
+                if (header) {
+                    header.classList.toggle('active');
+                }
+            });
+        }
+
+        function renderBodyDimensionsChart(dimensionsText) {
+            const dimensions = {};
+            const regex = /^\s*(?:-|\*)*\s*(Chest|Waist|Hips)\s*:?\s*\(?(\d+(?:\.\d+)?)\)?\s*cm/gim;
+            let match;
+            while ((match = regex.exec(dimensionsText)) !== null) {
+                dimensions[match[1].toLowerCase()] = parseFloat(match[2]);
+            }
+
+            bodyDimensionsChart.innerHTML = '';
+            if (Object.keys(dimensions).length === 0) {
+                bodyDimensionsChart.innerHTML = '<p class="text-gray-500 text-sm">Could not determine dimensions from analysis.</p>';
+                return;
+            }
+
+            const maxVal = Math.max(...Object.values(dimensions), 1);
+            const colors = {
+                chest: 'from-blue-500 to-blue-600',
+                waist: 'from-green-500 to-green-600',
+                hips: 'from-purple-500 to-purple-600'
+            };
+            const icons = {
+                chest: '💪',
+                waist: '⚖️',
+                hips: '🦵'
+            };
+
+            for (const [key, value] of Object.entries(dimensions)) {
+                const width = (value / maxVal) * 100;
+                const chartEl = document.createElement('div');
+                chartEl.className = 'mb-4';
+                chartEl.innerHTML = `
+                    <div class="flex justify-between items-center mb-2 text-sm">
+                        <span class="font-semibold capitalize text-white flex items-center">
+                            <span class="mr-2">${icons[key]}</span>${key}
+                        </span>
+                        <span class="text-gray-400 font-bold">${value} cm</span>
+                    </div>
+                    <div class="w-full bg-slate-700 rounded-full h-3 overflow-hidden">
+                        <div class="chart-bar bg-gradient-to-r ${colors[key]} h-3 rounded-full shadow-lg" style="width: 0%"></div>
+                    </div>
+                `;
+                bodyDimensionsChart.appendChild(chartEl);
+                setTimeout(() => {
+                    chartEl.querySelector('.chart-bar').style.width = `${width}%`;
+                }, 100);
+            }
+        }
+
+        function renderFitnessRecommendations(recommendationsText) {
+            fitnessRecommendations.innerHTML = '';
+            
+            // Split by lines and clean
+            const lines = recommendationsText.split('\n').filter(line => line.trim() !== '');
+            
+            const exerciseIcons = ['🏃', '💪', '🤸', '🧘', '🏋️', '🚴', '🤾'];
+            let iconIndex = 0;
+
+            lines.forEach(line => {
+                // Remove markdown and extract exercise info
+                line = line.replace(/^[-*]\s*/, '').trim();
+                
+                // Match pattern: "Exercise Name: Description" or "**Exercise Name:** Description"
+                const match = line.match(/(?:\*\*)?(.*?)(?:\*\*)?:\s*(.*)/);
+                
+                if (match) {
+                    const exerciseName = match[1].replace(/\*\*/g, '').trim();
+                    const description = match[2].replace(/\*\*/g, '').trim();
+
+                    const exerciseItemDiv = document.createElement('div');
+                    exerciseItemDiv.className = 'exercise-item';
+                    
+                    exerciseItemDiv.innerHTML = `
+                        <div class="icon-container">
+                            <span class="text-3xl">${exerciseIcons[iconIndex % exerciseIcons.length]}</span>
+                        </div>
+                        <div class="flex-1">
+                            <strong class="text-white text-lg block mb-2">${exerciseName}</strong>
+                            <p class="text-sm text-gray-400 leading-relaxed">${description}</p>
+                        </div>
+                    `;
+                    fitnessRecommendations.appendChild(exerciseItemDiv);
+                    iconIndex++;
+                }
+            });
+        }
+        
+        // Initial state
+        updateAnalyzeButtonState();
+    </script>
+</body>
+</html>
